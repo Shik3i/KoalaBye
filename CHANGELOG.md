@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- Personal API keys: signed-in users can list, create, and revoke keys on `/app/account/tokens` (linked from the account navigation). Keys are shown once at creation, optionally expire after 30/90/365 days or never, and are stored only as SHA-256 hashes with a 12-character display prefix (migration 00018)
+- JSON API `/api/v1` (phase 1, read-only) authenticated with `Authorization: Bearer <key>`: `GET /api/v1/me`, `/orgs`, `/campaigns` (`?org=`), `/campaigns/{campaignPublicID}/responses` (cursor-based delta, limit 1–200), and `/campaigns/{campaignPublicID}/stats` (`range=7d|30d|90d|all`)
+- A key acts as its owner with exactly the owner's web permissions (including Instance Admin when the owner is an Instance Owner). Campaign lists show all campaigns to organization owners/admins and only explicitly assigned campaigns to other members; responses and stats keep the private-response boundary: organization membership plus owner/editor/analyst campaign role. Campaigns of disabled organizations are hidden
+- Response feed mirrors the JSON export privacy boundary (public IDs, workflow metadata, answers with label snapshots, URL context only when collected) and omits internal IDs, readers, notes, IP/UAs, and install-token values or hashes; it is ordered chronologically on a normalized nanosecond key and cursors are normalized to UTC
+- API rate limits: 120 requests/minute per key and 10 failed authentications/minute per client IP (429 with `Retry-After`); `last_used_at` written at most once per hour per key
+- Audit events `api_token.created` and `api_token.revoked` (name and expiry only)
+
+### Security
+- `/api/v1` runs on its own router without session loading, CSRF, flash, or language cookies; cookies are never read, a session cookie alone yields 401, and a Bearer key is not accepted as a web login
+- 401 responses are identical for missing, malformed, unknown, revoked, expired, and disabled-owner credentials; handler panics are recovered as JSON 500, and the show-once page is sent with `Cache-Control: no-store`
+
 ## v0.5.2 - 2026-11-07
 
 ### Fixes

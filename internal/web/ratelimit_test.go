@@ -20,6 +20,35 @@ func TestRateLimiterAllowsUpToLimitThenBlocks(t *testing.T) {
 	}
 }
 
+func TestRateLimiterBlockedReportsExhaustedWindowWithoutRecording(t *testing.T) {
+	l := NewRateLimiter(2, time.Minute)
+	if l.Blocked("a") {
+		t.Fatal("unknown key must not be blocked")
+	}
+	l.Allow("a")
+	if l.Blocked("a") {
+		t.Fatal("key below the limit must not be blocked")
+	}
+	l.Allow("a")
+	if !l.Blocked("a") {
+		t.Fatal("key at the limit must be blocked")
+	}
+	if l.Allow("a") {
+		t.Fatal("next hit must still be rejected")
+	}
+	if !l.Blocked("a") {
+		t.Fatal("Blocked must not have reset the window")
+	}
+
+	// An expired window is not blocked even though the stale count is at limit.
+	l.mu.Lock()
+	l.hits["a"] = rateWindow{count: 5, reset: time.Now().Add(-time.Second)}
+	l.mu.Unlock()
+	if l.Blocked("a") {
+		t.Fatal("expired window must not be reported as blocked")
+	}
+}
+
 func TestRateLimiterSweepEvictsExpiredEntries(t *testing.T) {
 	l := NewRateLimiter(1, time.Minute)
 	l.Allow("old")

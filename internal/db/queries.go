@@ -120,6 +120,25 @@ func (q *Querier) UserHasInstanceRole(ctx context.Context, userID int64, role st
 	return allowed == 1, err
 }
 
+// ListInstanceRolesForUser returns the active instance roles of a user, read
+// fresh from the database on every call (no caching).
+func (q *Querier) ListInstanceRolesForUser(ctx context.Context, userID int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, `SELECT role FROM instance_roles WHERE user_id=? AND revoked_at IS NULL ORDER BY id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var roles []string
+	for rows.Next() {
+		var role string
+		if err := rows.Scan(&role); err != nil {
+			return nil, err
+		}
+		roles = append(roles, role)
+	}
+	return roles, rows.Err()
+}
+
 func (q *Querier) ListOrganizationsForUser(ctx context.Context, userID int64) ([]Organization, error) {
 	rows, err := q.generated.ListOrganizationsForUser(ctx, userID)
 	if err != nil {

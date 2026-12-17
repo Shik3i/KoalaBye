@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/koalastuff/koalabye/internal/api"
+	"github.com/koalastuff/koalabye/internal/apitokens"
 	"github.com/koalastuff/koalabye/internal/audit"
 	"github.com/koalastuff/koalabye/internal/auth"
 	"github.com/koalastuff/koalabye/internal/campaigns"
@@ -68,7 +70,10 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	organizationsHandler := organizations.New(cfg, queries, csrf, permissionService)
 	campaignsHandler := campaigns.New(cfg, queries, permissionService)
 	registrationHandler := registration.New(cfg, queries, sessions, csrf)
-	handler := Routes(cfg, database, queries, sessions, csrf, catalog, setupHandler, authHandler, dashboardHandler, instanceHandler, organizationsHandler, campaignsHandler, registrationHandler)
+	apiAuth := api.NewAuthenticator(queries, cfg.TrustedProxies)
+	apiHandler := api.NewHandler(cfg, queries)
+	tokensHandler := apitokens.New(cfg, queries, csrf, auditLogger)
+	handler := Routes(cfg, database, queries, sessions, csrf, catalog, setupHandler, authHandler, dashboardHandler, instanceHandler, organizationsHandler, campaignsHandler, registrationHandler, apiAuth, apiHandler, tokensHandler)
 
 	return &App{Config: cfg, Database: database, Handler: handler}, nil
 }
