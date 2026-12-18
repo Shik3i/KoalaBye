@@ -38,7 +38,12 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: go
-          build-mode: autobuild
+          build-mode: manual
+
+      # Explicit build: CodeQL's Go autobuilder would run `make`, whose
+      # default target is `dev` and would start the server indefinitely.
+      - name: Build
+        run: go build ./...
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4

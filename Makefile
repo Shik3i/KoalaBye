@@ -1,5 +1,8 @@
 .PHONY: dev build check test fmt fmt-check vet staticcheck vulncheck templ templ-check sqlc sqlc-check migrate docker-build
 
+# `make` without a target must build, never start the dev server.
+.DEFAULT_GOAL := build
+
 GOCACHE ?= /tmp/koalabye-go-cache
 TEMPL_VERSION := v0.3.1070
 SQLC_VERSION := v1.29.0
