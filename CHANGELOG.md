@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.1 - 2026-12-19
 
 ### Fixes
 - Fixed-width UTC timestamps (`YYYY-MM-DDTHH:MM:SS.fffffffffZ`): `db.Now()` and `db.FormatTimestamp` are used for every timestamp write and filter bound, and migration 00019 normalizes all existing timestamp columns. Text order of `ORDER BY`, range filters, API delta cursors, and retention cutoffs now matches chronological order (Go's `RFC3339Nano` trimmed trailing zeros, so `...00.55Z` sorted before `...00.5Z` and `...00Z` after both); legacy variable-width rows still compare correctly in the API feed
