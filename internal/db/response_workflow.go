@@ -418,7 +418,7 @@ func (q *Querier) RunAutoClose(ctx context.Context, now time.Time) (int64, error
 	rows.Close()
 	var total int64
 	for _, t := range targets {
-		cutoff := now.UTC().AddDate(0, 0, -int(t.days)).Format(time.RFC3339Nano)
+		cutoff := FormatTimestamp(now.AddDate(0, 0, -int(t.days)))
 		result, err := q.db.ExecContext(ctx, `UPDATE campaign_submissions SET triage_status = 'closed'
 			WHERE campaign_id = ? AND triage_status IN ('new','reviewed') AND starred = 0 AND assignee_user_id IS NULL AND submitted_at < ?
 			AND EXISTS (SELECT 1 FROM campaign_submission_reads r WHERE r.submission_id = campaign_submissions.id)`, t.id, cutoff)

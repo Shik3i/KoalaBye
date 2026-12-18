@@ -53,6 +53,6 @@ func (q *Querier) ListRecentErrorLogs(ctx context.Context, limit int64) ([]Error
 }
 
 func (q *Querier) cleanupErrorLogs(ctx context.Context) {
-	cutoff := time.Now().UTC().Add(-48 * time.Hour).Format(time.RFC3339Nano)
+	cutoff := FormatTimestamp(time.Now().Add(-48 * time.Hour))
 	q.db.ExecContext(ctx, `DELETE FROM error_logs WHERE created_at < ?`, cutoff)
 }

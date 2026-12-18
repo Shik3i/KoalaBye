@@ -206,11 +206,11 @@ func (f ResponseFilter) where(campaignID, userID int64) (string, []any) {
 	}
 	if from, err := time.Parse("2006-01-02", f.From); err == nil {
 		clauses = append(clauses, "s.submitted_at >= ?")
-		args = append(args, from.UTC().Format(time.RFC3339Nano))
+		args = append(args, FormatTimestamp(from))
 	}
 	if to, err := time.Parse("2006-01-02", f.To); err == nil {
 		clauses = append(clauses, "s.submitted_at < ?")
-		args = append(args, to.AddDate(0, 0, 1).UTC().Format(time.RFC3339Nano))
+		args = append(args, FormatTimestamp(to.AddDate(0, 0, 1)))
 	}
 	return strings.Join(clauses, " AND "), args
 }
@@ -372,7 +372,7 @@ func placeholders(count int) string {
 // MarkSubmissionRead records the first time a user opened a response.
 func (q *Querier) MarkSubmissionRead(ctx context.Context, submissionID, userID int64) error {
 	_, err := q.db.ExecContext(ctx, `INSERT OR IGNORE INTO campaign_submission_reads(submission_id, user_id, first_read_at) VALUES(?,?,?)`,
-		submissionID, userID, time.Now().UTC().Format(time.RFC3339Nano))
+		submissionID, userID, Now())
 	return err
 }
 
@@ -476,7 +476,7 @@ func (q *Querier) BulkUpdateSubmissions(ctx context.Context, campaign Campaign, 
 	case action == bulkActionRead:
 		result, err = q.db.ExecContext(ctx, `INSERT OR IGNORE INTO campaign_submission_reads(submission_id, user_id, first_read_at)
 			SELECT s.id, ?, ? FROM campaign_submissions s WHERE `+where,
-			append([]any{actorID, time.Now().UTC().Format(time.RFC3339Nano)}, args...)...)
+			append([]any{actorID, Now()}, args...)...)
 	case action == bulkActionUnread:
 		result, err = q.db.ExecContext(ctx, `DELETE FROM campaign_submission_reads WHERE user_id = ? AND submission_id IN (`+selected+`)`,
 			append([]any{actorID}, args...)...)

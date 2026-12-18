@@ -36,6 +36,7 @@ Please do not open a public issue for an exploitable vulnerability. Contact the 
 - Inline SVG charts and HTML tables use only local rendering and minimized stored aggregates.
 - CSP, frame denial, MIME sniffing prevention, no-referrer, and restrictive permissions headers.
 - SQLite foreign keys, WAL mode, busy timeout, transactions, and migrations.
+- All stored timestamps use one fixed-width UTC layout (`YYYY-MM-DDTHH:MM:SS.fffffffffZ`); `db.Now()`/`db.FormatTimestamp` are used for every write and filter bound and migration 00019 normalizes existing rows, so SQLite text order of `ORDER BY`, range filters, API delta cursors, and retention cutoffs matches chronological order.
 - No external CDN requests, IP database storage, fingerprinting, or raw user-agent retention.
 - No hidden partial-response or text-draft autosave.
 - A non-root runtime container and persistent `/data` volume.
@@ -60,7 +61,7 @@ Use HTTPS in production, set `KOALABYE_SECURE_COOKIES=true`, protect the databas
 - Invite links are bearer credentials and must be shared through a trusted channel.
 - Retention deletion is manual; there is no background scheduler or automated retention job.
 - Security contact and signed release procedures must be finalized before a public hosted launch.
-- Go dependency vulnerability scanning runs in CI and weekly on a schedule with a pinned `govulncheck` version; CodeQL analyzes Go on pushes, pull requests, and weekly; Dependabot monitors Go modules, GitHub Actions, and Docker base images. Container build validation is automated; container CVE scanning remains a release-process follow-up.
+- Go dependency vulnerability scanning runs in CI and weekly on a schedule with a pinned `govulncheck` version; CodeQL analyzes Go on pushes, pull requests, and weekly; Dependabot monitors Go modules, GitHub Actions, and Docker base images (major/minor bumps of the Go builder image are ignored so it tracks the pinned project toolchain). The container image is built and scanned in CI (`container-scan`, Trivy pinned) and fails on fixable CRITICAL/HIGH OS or library vulnerabilities; the runtime stage runs `apk upgrade` on every build.
 - SQLite backups and restore verification remain an operator responsibility.
 
 The authenticated application may store a non-sensitive language preference cookie after an explicit language choice. Public uninstall pages remain cookie-free; language selection is carried in the URL.
