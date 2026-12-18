@@ -7,7 +7,7 @@
 - Dockerfile runtime stage runs `apk upgrade` so base-image packages (busybox etc.) are patched, and the builder image is back on `golang:1.26.12-alpine`: the automated Docker bump to Go 1.27.4 introduced stdlib HIGH findings and diverged from the pinned toolchain. Dependabot now ignores major/minor updates of the Go builder image
 
 ### Security & Dependencies
-- CI job `container-scan`: builds the image and fails on fixable CRITICAL/HIGH OS or library vulnerabilities (Trivy 0.66.0 pinned); local scan of the resulting image reports 0 findings (alpine 3.24 + Go binary)
+- CI job `container-scan`: builds the image and fails on fixable CRITICAL/HIGH OS or library vulnerabilities (Trivy v0.77.0 pinned); local scan of the resulting image reports 0 findings (alpine 3.24 + Go binary)
 - Dependency updates: templ v0.3.1118 (templates regenerated, generator and Makefile pins bumped), goose v3.30.2, golang.org/x/crypto v0.61.0, modernc.org/sqlite v1.64.0 (libc v1.80.2), npm semver 7.8.6, GitHub Actions group updates, alpine 3.24 base image
 
 ## v0.6.0 - 2026-12-18
