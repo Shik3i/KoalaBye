@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const templVersion = "v0.3.1070"
+const templVersion = "v0.3.1118"
 
 func main() {
 	check := flag.Bool("check", false, "verify generated templates without writing files")
