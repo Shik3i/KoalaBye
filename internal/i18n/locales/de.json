@@ -793,5 +793,6 @@
   "tokens.shown_once": "Kopiere diesen Key jetzt. Er wird nur einmal angezeigt.",
   "tokens.scope_warning": "Der Key handelt mit allen Rechten dieses Kontos (inklusive Instance-Admin, falls vorhanden).",
   "tokens.scope_note": "API-Schlüssel sind Bearer-Zugangsdaten. Wer den Key besitzt, kann bis zum Widerruf oder Ablauf über die API als dieses Konto handeln.",
-  "tokens.error.name": "Gib einen Namen mit höchstens 100 Zeichen ein."
+  "tokens.error.name": "Gib einen Namen mit höchstens 100 Zeichen ein.",
+  "tokens.error.limit": "Du hast bereits die maximale Anzahl von 20 aktiven API-Keys. Widerrufe einen, bevor du einen neuen anlegst."
 }

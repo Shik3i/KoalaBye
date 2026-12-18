@@ -67,6 +67,14 @@ func (q *Querier) CreateAPIToken(ctx context.Context, in CreateAPITokenInput) (A
 	return token, nil
 }
 
+// CountActiveAPITokens counts a user's non-revoked keys to enforce the per-user
+// active-key cap.
+func (q *Querier) CountActiveAPITokens(ctx context.Context, userID int64) (int, error) {
+	var count int
+	err := q.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM api_tokens WHERE user_id=? AND revoked_at IS NULL`, userID).Scan(&count)
+	return count, err
+}
+
 // ListAPITokensByUser returns a user's keys newest first without token hashes.
 func (q *Querier) ListAPITokensByUser(ctx context.Context, userID int64) ([]APIToken, error) {
 	rows, err := q.db.QueryContext(ctx, `SELECT `+apiTokenColumns+` FROM api_tokens WHERE user_id=? ORDER BY created_at DESC, id DESC`, userID)

@@ -24,6 +24,9 @@ import (
 const (
 	maxTokenNameLength = 100
 	defaultExpiryDays  = 365
+	// maxActiveTokensPerUser bounds non-revoked keys per account so the table
+	// and the account page stay small and predictable.
+	maxActiveTokensPerUser = 20
 )
 
 type Handler struct {
@@ -66,6 +69,15 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.FormValue("name"))
 	if name == "" || len([]rune(name)) > maxTokenNameLength {
 		h.render(w, r, http.StatusUnprocessableEntity, "", "tokens.error.name")
+		return
+	}
+	activeKeys, err := h.q.CountActiveAPITokens(r.Context(), user.ID)
+	if err != nil {
+		http.Error(w, "could not create API key", http.StatusInternalServerError)
+		return
+	}
+	if activeKeys >= maxActiveTokensPerUser {
+		h.render(w, r, http.StatusUnprocessableEntity, "", "tokens.error.limit")
 		return
 	}
 	plaintext, err := apitoken.Generate()

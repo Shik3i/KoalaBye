@@ -793,5 +793,6 @@
   "tokens.shown_once": "Copy this key now. It will only be shown once.",
   "tokens.scope_warning": "This key acts with all rights of this account (including Instance Admin, if present).",
   "tokens.scope_note": "API keys are bearer credentials. Anyone with the key can use this account through the API until the key is revoked or expires.",
-  "tokens.error.name": "Enter a name of at most 100 characters."
+  "tokens.error.name": "Enter a name of at most 100 characters.",
+  "tokens.error.limit": "You already have the maximum of 20 active API keys. Revoke one before creating another."
 }
