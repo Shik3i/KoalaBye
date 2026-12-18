@@ -41,6 +41,7 @@ Please do not open a public issue for an exploitable vulnerability. Contact the 
 - A non-root runtime container and persistent `/data` volume.
 - Personal API keys (`kby_` + 256 random bits) are stored only as SHA-256 hex hashes plus a 12-character display prefix; the plaintext key is shown exactly once at creation in a `Cache-Control: no-store` response and never stored, flashed, cookie-set, logged, or placed in redirect URLs.
 - API keys are listed, created, and revoked only through the CSRF-protected account UI; revocation is immediate and only the key's owner can see or revoke it (foreign identifiers return 404). Creation and revocation are audited with name and expiry only.
+- At most 20 non-revoked API keys exist per account; creating another requires revoking one first.
 - API keys act as a full delegation of their owner with exactly the owner's web permissions, including Instance Admin rights when present; there are no scopes or reduced read-only key variants, so a key must be treated like the account password.
 - The `/api/v1` group runs on a separate router without session loading, CSRF, flash, or language handling; it never reads cookies, accepts only `Authorization: Bearer <key>`, and answers missing, malformed, unknown, revoked, expired, or disabled-owner credentials with one generic 401 (`WWW-Authenticate: Bearer`).
 - API permissions mirror the HTML handlers (organization membership plus owner/editor/analyst campaign role for responses and analytics); Instance Owner status alone never exposes private responses of other organizations. Campaign lists are stricter than the dashboard: plain organization members only see explicitly assigned campaigns, and campaigns of disabled organizations are hidden from lists and direct lookups. Non-members and unknown campaigns receive 404, insufficient roles receive 403.
@@ -59,7 +60,7 @@ Use HTTPS in production, set `KOALABYE_SECURE_COOKIES=true`, protect the databas
 - Invite links are bearer credentials and must be shared through a trusted channel.
 - Retention deletion is manual; there is no background scheduler or automated retention job.
 - Security contact and signed release procedures must be finalized before a public hosted launch.
-- Go dependency vulnerability scanning runs in CI. Container build validation is automated; container CVE scanning remains a release-process follow-up.
+- Go dependency vulnerability scanning runs in CI and weekly on a schedule with a pinned `govulncheck` version; CodeQL analyzes Go on pushes, pull requests, and weekly; Dependabot monitors Go modules, GitHub Actions, and Docker base images. Container build validation is automated; container CVE scanning remains a release-process follow-up.
 - SQLite backups and restore verification remain an operator responsibility.
 
 The authenticated application may store a non-sensitive language preference cookie after an explicit language choice. Public uninstall pages remain cookie-free; language selection is carried in the URL.

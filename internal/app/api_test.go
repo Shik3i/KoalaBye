@@ -19,6 +19,42 @@ import (
 	"github.com/koalastuff/koalabye/internal/ids"
 )
 
+func TestAPIKeyActiveLimitPerUser(t *testing.T) {
+	t.Parallel()
+	application := testApp(t)
+	owner, password := seedOwner(t, application)
+	q := db.NewQuerier(application.Database)
+	var lastPublicID string
+	for i := 0; i < 20; i++ {
+		_, publicID := apiTokenFor(t, application, owner.ID, "bulk-"+strconv.Itoa(i), "")
+		lastPublicID = publicID
+	}
+	active, err := q.CountActiveAPITokens(context.Background(), owner.ID)
+	if err != nil || active != 20 {
+		t.Fatalf("active key count=%d err=%v", active, err)
+	}
+	ownerLogin := login(t, application, owner.Username, password)
+	csrfCookie, csrfToken, _ := csrfPage(t, application, "/app/account/tokens", ownerLogin.session)
+	blocked := formPost(application, "/app/account/tokens", url.Values{"csrf_token": {csrfToken}, "name": {"21st"}}, ownerLogin.session, csrfCookie)
+	if blocked.Code != http.StatusUnprocessableEntity || !strings.Contains(blocked.Body.String(), "maximum of 20 active API keys") {
+		t.Fatalf("active key cap not enforced: %d", blocked.Code)
+	}
+	if active, err := q.CountActiveAPITokens(context.Background(), owner.ID); err != nil || active != 20 {
+		t.Fatalf("blocked create changed key count: %d %v", active, err)
+	}
+	// Revoking a key frees a slot again.
+	if _, _, err := q.RevokeAPIToken(context.Background(), owner.ID, lastPublicID); err != nil {
+		t.Fatalf("revoke key: %v", err)
+	}
+	allowed := formPost(application, "/app/account/tokens", url.Values{"csrf_token": {csrfToken}, "name": {"replacement"}}, ownerLogin.session, csrfCookie)
+	if allowed.Code != http.StatusOK || !regexp.MustCompile(`<code>(kby_[A-Za-z0-9_-]{43})</code>`).MatchString(allowed.Body.String()) {
+		t.Fatalf("create after revoke=%d", allowed.Code)
+	}
+	if active, err := q.CountActiveAPITokens(context.Background(), owner.ID); err != nil || active != 20 {
+		t.Fatalf("count after replacement=%d %v", active, err)
+	}
+}
+
 func apiTokenFor(t *testing.T, application *App, userID int64, name, expiresAt string) (string, string) {
 	t.Helper()
 	raw, err := apitoken.Generate()

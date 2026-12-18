@@ -2,11 +2,12 @@
 
 ## Code and Tests
 
-- [ ] Confirm `go version` reports Go 1.26.5.
+- [ ] Confirm `go version` reports Go 1.26.12.
 - [ ] Run `go fmt ./...`.
 - [ ] Run `go test ./...`.
 - [ ] Run `go vet ./...`.
-- [ ] Run `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`.
+- [ ] Run `make staticcheck` (staticcheck SA* checks, pinned version).
+- [ ] Run `make vulncheck` (govulncheck, pinned version).
 - [ ] Run `make check`.
 - [ ] If GNU Make is unavailable, run `go run ./cmd/devcheck`.
 - [ ] Run `git diff --check`.

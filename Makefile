@@ -1,9 +1,14 @@
-.PHONY: dev build check test fmt fmt-check vet vulncheck templ templ-check sqlc sqlc-check migrate docker-build
+.PHONY: dev build check test fmt fmt-check vet staticcheck vulncheck templ templ-check sqlc sqlc-check migrate docker-build
+
+# `make` without a target must build, never start the dev server.
+.DEFAULT_GOAL := build
 
 GOCACHE ?= /tmp/koalabye-go-cache
 TEMPL_VERSION := v0.3.1070
 SQLC_VERSION := v1.29.0
 GOOSE_VERSION := v3.26.0
+GOVULNCHECK_VERSION := v1.11.0
+STATICCHECK_VERSION := v0.8.2
 
 dev: templ
 	go run ./cmd/koalabye
@@ -25,8 +30,11 @@ fmt-check:
 vet: templ
 	go vet ./...
 
+staticcheck: templ
+	go run honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION) -checks='SA*' ./...
+
 vulncheck:
-	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 templ:
 	go run ./cmd/templgenerate
@@ -49,4 +57,4 @@ migrate:
 docker-build:
 	docker build --build-arg VERSION=dev --build-arg COMMIT=$$(git rev-parse --short HEAD) --build-arg BUILD_DATE=$$(date -u +%Y-%m-%dT%H:%M:%SZ) -t koalabye:local .
 
-check: fmt-check templ-check sqlc-check test vet
+check: fmt-check templ-check sqlc-check test vet staticcheck

@@ -746,5 +746,6 @@
   "tokens.shown_once": "Copia esta clave ahora. Solo se mostrará una vez.",
   "tokens.scope_warning": "Esta clave actúa con todos los derechos de esta cuenta (incluido el administrador de instancia, si existe).",
   "tokens.scope_note": "Las claves API son credenciales bearer. Quien posea la clave puede usar esta cuenta a través de la API hasta que se revoque o caduque.",
-  "tokens.error.name": "Introduce un nombre de como máximo 100 caracteres."
+  "tokens.error.name": "Introduce un nombre de como máximo 100 caracteres.",
+  "tokens.error.limit": "Ya tienes el máximo de 20 claves API activas. Revoca una antes de crear otra."
 }

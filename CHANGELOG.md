@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.0 - 2026-12-18
 
 ### Features
 - Personal API keys: signed-in users can list, create, and revoke keys on `/app/account/tokens` (linked from the account navigation). Keys are shown once at creation, optionally expire after 30/90/365 days or never, and are stored only as SHA-256 hashes with a 12-character display prefix (migration 00018)
@@ -13,6 +13,8 @@
 ### Security
 - `/api/v1` runs on its own router without session loading, CSRF, flash, or language cookies; cookies are never read, a session cookie alone yields 401, and a Bearer key is not accepted as a web login
 - 401 responses are identical for missing, malformed, unknown, revoked, expired, and disabled-owner credentials; handler panics are recovered as JSON 500, and the show-once page is sent with `Cache-Control: no-store`
+- At most 20 non-revoked API keys per account; creating another requires revoking one first
+- Supply chain: `.github/dependabot.yml` monitors Go modules, GitHub Actions, and Docker base images; new CodeQL workflow analyzes Go on pushes, pull requests, and weekly; `govulncheck` is pinned to v1.11.0 (CI, release workflow, `make vulncheck`); `make check` now also runs staticcheck SA* checks (pinned v0.8.2); CI and the vulnerability scan run weekly on a schedule in addition to push/PR; Docker builder image updated to `golang:1.26.12-alpine`
 
 ## v0.5.2 - 2026-11-07
 
