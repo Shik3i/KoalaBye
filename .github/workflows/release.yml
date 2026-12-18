@@ -1,4 +1,4 @@
-﻿name: Release image validation
+name: Release image validation
 
 on:
   push:
@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version: "1.26.12"
           cache: true
@@ -75,7 +75,7 @@ jobs:
             BUILD_DATE=${{ steps.prep.outputs.date }}
 
       - name: Attest image provenance
-        uses: actions/attest-build-provenance@v1
+        uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/${{ github.repository_owner }}/koalabye
           subject-digest: ${{ steps.push.outputs.digest }}
