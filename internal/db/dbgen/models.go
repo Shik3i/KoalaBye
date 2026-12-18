@@ -4,6 +4,19 @@
 
 package dbgen
 
+type ApiToken struct {
+	ID          int64       `json:"id"`
+	PublicID    string      `json:"public_id"`
+	UserID      int64       `json:"user_id"`
+	Name        string      `json:"name"`
+	TokenHash   string      `json:"token_hash"`
+	TokenPrefix string      `json:"token_prefix"`
+	CreatedAt   string      `json:"created_at"`
+	ExpiresAt   interface{} `json:"expires_at"`
+	LastUsedAt  interface{} `json:"last_used_at"`
+	RevokedAt   interface{} `json:"revoked_at"`
+}
+
 type AuditLog struct {
 	ID             int64       `json:"id"`
 	ActorUserID    interface{} `json:"actor_user_id"`

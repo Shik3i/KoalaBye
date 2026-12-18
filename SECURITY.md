@@ -39,13 +39,21 @@ Please do not open a public issue for an exploitable vulnerability. Contact the 
 - No external CDN requests, IP database storage, fingerprinting, or raw user-agent retention.
 - No hidden partial-response or text-draft autosave.
 - A non-root runtime container and persistent `/data` volume.
+- Personal API keys (`kby_` + 256 random bits) are stored only as SHA-256 hex hashes plus a 12-character display prefix; the plaintext key is shown exactly once at creation in a `Cache-Control: no-store` response and never stored, flashed, cookie-set, logged, or placed in redirect URLs.
+- API keys are listed, created, and revoked only through the CSRF-protected account UI; revocation is immediate and only the key's owner can see or revoke it (foreign identifiers return 404). Creation and revocation are audited with name and expiry only.
+- API keys act as a full delegation of their owner with exactly the owner's web permissions, including Instance Admin rights when present; there are no scopes or reduced read-only key variants, so a key must be treated like the account password.
+- The `/api/v1` group runs on a separate router without session loading, CSRF, flash, or language handling; it never reads cookies, accepts only `Authorization: Bearer <key>`, and answers missing, malformed, unknown, revoked, expired, or disabled-owner credentials with one generic 401 (`WWW-Authenticate: Bearer`).
+- API permissions mirror the HTML handlers (organization membership plus owner/editor/analyst campaign role for responses and analytics); Instance Owner status alone never exposes private responses of other organizations. Campaign lists are stricter than the dashboard: plain organization members only see explicitly assigned campaigns, and campaigns of disabled organizations are hidden from lists and direct lookups. Non-members and unknown campaigns receive 404, insufficient roles receive 403.
+- API responses are rate-limited to 120 requests per minute per key and failed authentications to 10 per minute per client IP (fixed window in memory, 429 with `Retry-After`); while an IP's failure budget is exhausted, unauthenticated API requests from it are rejected before any token lookup. `last_used_at` is written at most once per hour per key.
+- API responses use the export privacy boundary: no internal integer IDs, readers, internal notes, IP addresses, user agents, or raw/hashed install-token values, and URL context only for campaigns that collect it. Every handler error and recovered panic uses the fixed JSON envelope with `Cache-Control: no-store`; only the outer request timeout answers a plain 504.
 - Automated tests cover setup lockout, authentication, registration policies, session revocation, tenant isolation, invite lifecycle, owner invariants, instance administration, CSRF-backed flows, security headers, translations, and migrations.
 
 Use HTTPS in production, set `KOALABYE_SECURE_COOKIES=true`, protect the database file and backups, and replace the example secret with at least 32 random characters.
 
 ## MVP Limitations
 
-- Login rate limiting is per-process and username-keyed. It is not coordinated across replicas and resets at restart.
+- Login rate limiting is per-process and username-keyed. It is not coordinated across replicas and resets at restart. API key and failed-authentication rate limits are also per-process in-memory fixed windows.
+- API keys have no scopes or read-only partial rights; every key carries the full permissions of its owner. Phase 1 of `/api/v1` is read-only (no POST/PATCH/DELETE endpoints), and API rate-limit counters reset on restart.
 - There is no password reset, MFA, passkey, account recovery, or session management UI.
 - Audit retention and export policies are not configurable yet.
 - Invite links are bearer credentials and must be shared through a trusted channel.

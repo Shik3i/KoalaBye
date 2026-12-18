@@ -1,0 +1,98 @@
+package templates
+
+import (
+	"time"
+
+	"github.com/koalastuff/koalabye/internal/db"
+)
+
+// apiTokenStatusKey maps a stored key row to its display status i18n key.
+func apiTokenStatusKey(token db.APIToken, now time.Time) string {
+	if token.RevokedAt.Valid {
+		return "tokens.status.revoked"
+	}
+	if token.ExpiresAt.Valid {
+		expires, err := time.Parse(time.RFC3339Nano, token.ExpiresAt.String)
+		if err != nil || !now.Before(expires) {
+			return "tokens.status.expired"
+		}
+	}
+	return "tokens.status.active"
+}
+
+templ AccountTokens(instanceName string, user db.User, tokens []db.APIToken, now time.Time, rawToken, errorKey string) {
+	@Layout(tr(ctx, "tokens.title"), instanceName, &user) {
+		<section class="page-heading"><div><div class="eyebrow">{ tr(ctx, "tokens.eyebrow") }</div><h1>{ tr(ctx, "tokens.title") }</h1></div><a href="/app">{ tr(ctx, "common.back") }</a></section>
+		if rawToken != "" {
+			<div class="success" role="status">
+				<strong>{ tr(ctx, "tokens.shown_once") }</strong>
+				<code>{ rawToken }</code>
+				<p>{ tr(ctx, "tokens.scope_warning") }</p>
+			</div>
+		}
+		if errorKey != "" {
+			<div class="alert" role="alert">{ tr(ctx, errorKey) }</div>
+		}
+		<section class="grid two">
+			<form method="post" action="/app/account/tokens" class="panel form-stack">
+				<input type="hidden" name="csrf_token" value={ csrfFromContext(ctx) }/>
+				<label>{ tr(ctx, "tokens.name") }<input type="text" name="name" maxlength="100" required="required" autocomplete="off"/></label>
+				<label>
+					{ tr(ctx, "tokens.expiry") }
+					<select name="expires_in">
+						<option value="30">{ tr(ctx, "tokens.expires_30") }</option>
+						<option value="90">{ tr(ctx, "tokens.expires_90") }</option>
+						<option value="365" selected>{ tr(ctx, "tokens.expires_365") }</option>
+						<option value="never">{ tr(ctx, "tokens.expires_never") }</option>
+					</select>
+				</label>
+				<p>{ tr(ctx, "tokens.scope_note") }</p>
+				<button type="submit" data-tooltip={ tr(ctx, "tooltip.btn.create") }>{ tr(ctx, "tokens.create") }</button>
+			</form>
+		</section>
+		<section class="panel">
+			<h2>{ tr(ctx, "tokens.existing") }</h2>
+			<div class="table-wrap">
+				<table>
+					<caption>{ tr(ctx, "tokens.table_caption") }</caption>
+					<thead><tr><th>{ tr(ctx, "tokens.name") }</th><th>{ tr(ctx, "tokens.prefix") }</th><th>{ tr(ctx, "tokens.created") }</th><th>{ tr(ctx, "tokens.expiry") }</th><th>{ tr(ctx, "tokens.last_used") }</th><th>{ tr(ctx, "tokens.status") }</th><th aria-label={ tr(ctx, "common.actions") }></th></tr></thead>
+					<tbody>
+						for _, token := range tokens {
+							<tr>
+								<td>{ token.Name }</td>
+								<td><code>{ token.TokenPrefix }</code></td>
+								<td><time data-local-time datetime={ token.CreatedAt }>{ token.CreatedAt }</time></td>
+								<td>
+									if token.ExpiresAt.Valid {
+										<time data-local-time datetime={ token.ExpiresAt.String }>{ token.ExpiresAt.String }</time>
+									} else {
+										{ tr(ctx, "tokens.never") }
+									}
+								</td>
+								<td>
+									if token.LastUsedAt.Valid {
+										<time data-local-time datetime={ token.LastUsedAt.String }>{ token.LastUsedAt.String }</time>
+									} else {
+										{ tr(ctx, "tokens.never_used") }
+									}
+								</td>
+								<td>{ tr(ctx, apiTokenStatusKey(token, now)) }</td>
+								<td>
+									if !token.RevokedAt.Valid {
+										<form method="post" action={ templ.SafeURL("/app/account/tokens/" + token.PublicID + "/revoke") } data-confirm={ tr(ctx, "tokens.revoke_confirm") }>
+											<input type="hidden" name="csrf_token" value={ csrfFromContext(ctx) }/>
+											<button class="link-button danger" type="submit" data-tooltip={ tr(ctx, "tooltip.btn.revoke") }>{ tr(ctx, "tokens.revoke") }</button>
+										</form>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			if len(tokens) == 0 {
+				<p>{ tr(ctx, "tokens.empty") }</p>
+			}
+		</section>
+	}
+}

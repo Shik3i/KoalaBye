@@ -207,6 +207,16 @@ func (q *Querier) GetCampaignByPublicID(ctx context.Context, orgPublicID, campai
 		WHERE o.public_id=? AND c.public_id=?`, orgPublicID, campaignPublicID))
 }
 
+// GetCampaignByPublicIDAnyOrg resolves a campaign by its public ID alone. API
+// routes address campaigns without an organization segment; authorization is
+// still enforced by the caller through organization and campaign membership.
+func (q *Querier) GetCampaignByPublicIDAnyOrg(ctx context.Context, campaignPublicID string) (Campaign, error) {
+	return scanCampaign(q.db.QueryRowContext(ctx, `SELECT c.id,c.public_id,c.organization_id,o.public_id,o.name,o.slug,c.slug,c.name,c.description,c.status,c.public_link_enabled,c.created_by_user_id,u.username,c.created_at,c.updated_at,c.archived_at,c.disabled_at,NULL,
+		(SELECT COUNT(*) FROM campaign_members owners WHERE owners.campaign_id=c.id AND owners.role='owner')
+		FROM campaigns c JOIN organizations o ON o.id=c.organization_id JOIN users u ON u.id=c.created_by_user_id
+			WHERE c.public_id=? AND o.disabled_at IS NULL`, campaignPublicID))
+}
+
 type campaignScanner interface{ Scan(...any) error }
 
 func scanCampaign(row campaignScanner) (Campaign, error) {

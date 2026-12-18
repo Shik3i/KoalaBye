@@ -9,6 +9,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/koalastuff/koalabye/internal/api"
+	"github.com/koalastuff/koalabye/internal/apitokens"
 	"github.com/koalastuff/koalabye/internal/auth"
 	"github.com/koalastuff/koalabye/internal/campaigns"
 	"github.com/koalastuff/koalabye/internal/config"
@@ -39,6 +41,9 @@ func Routes(
 	organizationsHandler *organizations.Handler,
 	campaignsHandler *campaigns.Handler,
 	registrationHandler *registration.Handler,
+	apiAuth *api.Authenticator,
+	apiHandler *api.Handler,
+	tokensHandler *apitokens.Handler,
 ) http.Handler {
 	r := chi.NewRouter()
 	r.Use(chimiddleware.RequestID)
@@ -223,6 +228,9 @@ func Routes(
 		protected.Post("/instance/settings", instanceHandler.SettingsPost)
 		protected.Get("/instance/audit", instanceHandler.Audit)
 		protected.Get("/instance/error-logs", instanceHandler.ErrorLogs)
+		protected.Get("/app/account/tokens", tokensHandler.List)
+		protected.Post("/app/account/tokens", tokensHandler.Create)
+		protected.Post("/app/account/tokens/{tokenPublicID}/revoke", tokensHandler.Revoke)
 	})
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
@@ -233,7 +241,30 @@ func Routes(
 			i18n.T(r.Context(), "error.not_found.message"),
 		))
 	})
-	return r
+
+	// /api/v1 is mounted on its own router so session loading, CSRF, flash,
+	// and i18n cookie handling never run for API requests. Authentication is
+	// exclusively the Bearer API key; cookies are never read.
+	apiRouter := chi.NewRouter()
+	apiRouter.Use(chimiddleware.RequestID)
+	apiRouter.Use(api.Recoverer)
+	apiRouter.Use(chimiddleware.Timeout(30 * time.Second))
+	apiRouter.Use(securityHeaders)
+	apiRouter.NotFound(apiHandler.NotFound)
+	apiRouter.MethodNotAllowed(apiHandler.MethodNotAllowed)
+	apiRouter.Group(func(authed chi.Router) {
+		authed.Use(apiAuth.RequireAPIKey)
+		authed.Get("/me", apiHandler.Me)
+		authed.Get("/orgs", apiHandler.Orgs)
+		authed.Get("/campaigns", apiHandler.Campaigns)
+		authed.Get("/campaigns/{campaignPublicID}/responses", apiHandler.Responses)
+		authed.Get("/campaigns/{campaignPublicID}/stats", apiHandler.Stats)
+	})
+
+	root := chi.NewRouter()
+	root.Mount("/api/v1", apiRouter)
+	root.Mount("/", r)
+	return root
 }
 
 func cacheHeaders(next http.Handler) http.Handler {

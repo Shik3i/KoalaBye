@@ -41,6 +41,19 @@ func (l *RateLimiter) Allow(key string) bool {
 	return entry.count <= l.limit
 }
 
+// Blocked reports whether key has already reached its limit in the current
+// window, without recording a hit. Callers can shed expensive work for
+// abusive keys before consulting their backend.
+func (l *RateLimiter) Blocked(key string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	entry, ok := l.hits[key]
+	if !ok {
+		return false
+	}
+	return time.Now().Before(entry.reset) && entry.count >= l.limit
+}
+
 // sweep evicts expired windows so the map cannot grow without bound. It runs at
 // most once per window and assumes the caller holds the mutex.
 func (l *RateLimiter) sweep(now time.Time) {
