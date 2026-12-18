@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.2 - 2026-12-19
+
+### Fixes
+- Container runtime user pinned to UID/GID `100:101`, the identity used by every image up to v0.6.0. alpine 3.24 ships a `klogd` user with UID 100, so `adduser -S` picked `101:102` in v0.6.1: existing `/data` volumes (owned by `100:101`) became read-only, migration `00018` failed with `attempt to write a readonly database`, and the container crash-looped (502 behind the reverse proxy). The image now removes the conflicting `klogd` user/group and creates `koalabye` explicitly as `100:101`; if the base image ever occupies those IDs again, the build fails instead of shipping a broken volume layout. The CI `container-scan` job asserts the runtime UID/GID after building the image
+- Local round-trip note: fresh-install containers were unaffected because `/data` was created with the new UID, which hid the problem; upgrade paths over existing volumes must be tested
+
 ## v0.6.1 - 2026-12-19
 
 ### Fixes
