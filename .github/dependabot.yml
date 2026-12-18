@@ -39,3 +39,10 @@ updates:
       docker-base-images:
         patterns:
           - "*"
+    ignore:
+      # The Go builder image tracks the project toolchain (go.mod + CI pins);
+      # bump major/minor only deliberately together with those pins.
+      - dependency-name: golang
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor

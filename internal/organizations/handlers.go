@@ -187,7 +187,7 @@ func (h *Handler) CreateInvite(w http.ResponseWriter, r *http.Request) {
 	}
 	code, _ := ids.Token(32)
 	publicID, _ := ids.New("inv")
-	err := h.q.CreateInvite(r.Context(), db.CreateInviteInput{PublicID: publicID, CodeHash: db.HashInviteCode(code), Role: inviteRole, ExpiresAt: time.Now().UTC().Add(time.Duration(days) * 24 * time.Hour).Format(time.RFC3339Nano), OrganizationID: org.ID, CreatedBy: u.ID, MaxUses: maxUses})
+	err := h.q.CreateInvite(r.Context(), db.CreateInviteInput{PublicID: publicID, CodeHash: db.HashInviteCode(code), Role: inviteRole, ExpiresAt: db.FormatTimestamp(time.Now().Add(time.Duration(days) * 24 * time.Hour)), OrganizationID: org.ID, CreatedBy: u.ID, MaxUses: maxUses})
 	invites, _ := h.q.ListInvites(r.Context(), org.ID)
 	limits, _ := h.q.GetOrganizationLimits(r.Context(), org.ID)
 	key := ""

@@ -120,10 +120,10 @@ func TestAPITokenMigrationUpAndDown(t *testing.T) {
 	}
 	// goose keeps package-level configuration; serialize with Migrate.
 	migrateMu.Lock()
-	downErr := goose.Down(database, ".")
+	downErr := goose.DownTo(database, ".", 17)
 	migrateMu.Unlock()
 	if downErr != nil {
-		t.Fatalf("migrate down 00018: %v", downErr)
+		t.Fatalf("migrate down to 17: %v", downErr)
 	}
 	if tableCount() != 0 {
 		t.Fatal("api_tokens table still present after down migration")

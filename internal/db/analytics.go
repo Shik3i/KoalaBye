@@ -51,7 +51,7 @@ type CampaignAnalytics struct {
 
 func (q *Querier) CampaignAnalytics(ctx context.Context, campaignID int64, start *time.Time, now time.Time) (CampaignAnalytics, error) {
 	var analytics CampaignAnalytics
-	monthStart := time.Date(now.UTC().Year(), now.UTC().Month(), 1, 0, 0, 0, 0, time.UTC).Format(time.RFC3339Nano)
+	monthStart := FormatTimestamp(time.Date(now.UTC().Year(), now.UTC().Month(), 1, 0, 0, 0, 0, time.UTC))
 	err := q.db.QueryRowContext(ctx, `SELECT
 		COALESCE(SUM(counted_as_raw_visit),0),COALESCE(SUM(counted_as_unique_token_visit),0),
 		COALESCE(SUM(CASE WHEN created_at>=? THEN counted_as_raw_visit ELSE 0 END),0),MAX(created_at)
@@ -91,7 +91,7 @@ func (q *Querier) dailyTrend(ctx context.Context, campaignID int64, start *time.
 	var startDay time.Time
 	if start != nil {
 		startDay = time.Date(start.UTC().Year(), start.UTC().Month(), start.UTC().Day(), 0, 0, 0, 0, time.UTC)
-		since = startDay.Format(time.RFC3339Nano)
+		since = FormatTimestamp(startDay)
 	}
 	rows, err := q.db.QueryContext(ctx, `SELECT day,SUM(raw),SUM(unique_count),SUM(submissions) FROM (
 		SELECT substr(created_at,1,10) day,counted_as_raw_visit raw,counted_as_unique_token_visit unique_count,0 submissions
@@ -139,7 +139,7 @@ func (q *Querier) metadataSummary(ctx context.Context, campaignID int64, start *
 	}
 	since := ""
 	if start != nil {
-		since = start.UTC().Format(time.RFC3339Nano)
+		since = FormatTimestamp(*start)
 	}
 	rows, err := q.db.QueryContext(ctx, `SELECT `+column+`,COUNT(*) FROM campaign_visits
 		WHERE campaign_id=? AND `+column+` IS NOT NULL AND (?='' OR created_at>=?)
@@ -170,7 +170,7 @@ func (q *Querier) fieldSummaries(ctx context.Context, campaignID int64, start *t
 	}
 	since := ""
 	if start != nil {
-		since = start.UTC().Format(time.RFC3339Nano)
+		since = FormatTimestamp(*start)
 	}
 	var submissionCount int64
 	if err := q.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM campaign_submissions WHERE campaign_id=? AND (?='' OR submitted_at>=?)`, campaignID, since, since).Scan(&submissionCount); err != nil {
@@ -401,7 +401,7 @@ func (q *Querier) DeleteOldCampaignData(ctx context.Context, campaign Campaign, 
 		return DeletionCounts{}, err
 	}
 	defer tx.Rollback()
-	cutoffText := cutoff.UTC().Format(time.RFC3339Nano)
+	cutoffText := FormatTimestamp(cutoff)
 	submissions, err := tx.ExecContext(ctx, `DELETE FROM campaign_submissions WHERE campaign_id=? AND submitted_at<?`, campaign.ID, cutoffText)
 	if err != nil {
 		return DeletionCounts{}, err

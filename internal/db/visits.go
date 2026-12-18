@@ -114,7 +114,7 @@ func (q *Querier) RecordCampaignVisitWithPublicID(ctx context.Context, in Record
 		err = tx.QueryRowContext(ctx, `SELECT public_id FROM campaign_visits
 			WHERE campaign_id=? AND install_token_hash=? AND created_at>=?
 			ORDER BY created_at DESC LIMIT 1`,
-			in.CampaignID, in.TokenHash, createdAt.Add(-visitDeduplicationWindow).Format(time.RFC3339Nano)).
+			in.CampaignID, in.TokenHash, FormatTimestamp(createdAt.Add(-visitDeduplicationWindow))).
 			Scan(&existingPublicID)
 		if err == nil {
 			return existingPublicID, tx.Commit()
@@ -130,7 +130,7 @@ func (q *Querier) RecordCampaignVisitWithPublicID(ctx context.Context, in Record
 		return "", err
 	}
 	if err = tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM campaign_visits cv JOIN campaigns c ON c.id=cv.campaign_id WHERE c.organization_id=? AND cv.created_at>=? AND cv.created_at<?`,
-		in.OrganizationID, monthStart.Format(time.RFC3339Nano), monthEnd.Format(time.RFC3339Nano)).Scan(&current); err != nil {
+		in.OrganizationID, FormatTimestamp(monthStart), FormatTimestamp(monthEnd)).Scan(&current); err != nil {
 		return "", err
 	}
 	if current >= limit {
@@ -159,7 +159,7 @@ func (q *Querier) RecordCampaignVisitWithPublicID(ctx context.Context, in Record
 	_, err = tx.ExecContext(ctx, `INSERT INTO campaign_visits(public_id,campaign_id,install_token_hash,visit_kind,counted_as_unique_token_visit,counted_as_raw_visit,referrer_domain,coarse_browser,coarse_os,context_json,created_at)
 		VALUES(?,?,?,'public_page',?,?,?,?,?,?,?)`,
 		in.PublicID, in.CampaignID, tokenHash, unique, in.CountRaw, nullableText(in.ReferrerDomain),
-		nullableText(in.CoarseBrowser), nullableText(in.CoarseOS), contextJSON, createdAt.Format(time.RFC3339Nano))
+		nullableText(in.CoarseBrowser), nullableText(in.CoarseOS), contextJSON, FormatTimestamp(createdAt))
 	if err != nil {
 		return "", err
 	}
@@ -176,7 +176,7 @@ func (q *Querier) CampaignVisitStats(ctx context.Context, campaignID int64, now 
 		COALESCE(SUM(CASE WHEN created_at>=? AND created_at<? THEN counted_as_raw_visit ELSE 0 END),0),
 		MAX(created_at)
 		FROM campaign_visits WHERE campaign_id=?`,
-		monthStart.Format(time.RFC3339Nano), monthEnd.Format(time.RFC3339Nano), campaignID).
+		FormatTimestamp(monthStart), FormatTimestamp(monthEnd), campaignID).
 		Scan(&stats.RawTotal, &stats.UniqueTokenTotal, &stats.CurrentMonthTotal, &stats.LastVisitAt)
 	return stats, err
 }

@@ -1097,6 +1097,11 @@ func TestAPICursorMixedFractionPrecisionOrder(t *testing.T) {
 			t.Fatalf("create submission %s: %v", seed.publicID, err)
 		}
 	}
+	// One legacy row written before the fixed-width normalization (variable
+	// fraction width) must sort correctly next to fixed-width rows.
+	if _, err := application.Database.Exec(`INSERT INTO campaign_submissions(public_id,campaign_id,submitted_at,has_text,triage_status,starred) VALUES('sub_legacy',?,'2026-12-18T10:00:00.6Z',0,'new',0)`, campaign.ID); err != nil {
+		t.Fatalf("insert legacy submission: %v", err)
+	}
 	token, _ := apiTokenFor(t, application, owner.ID, "precision", "")
 	responsesURL := "/api/v1/campaigns/" + campaign.PublicID + "/responses"
 	get := func(t *testing.T, query string) apiResponsesPayload {
@@ -1116,13 +1121,14 @@ func TestAPICursorMixedFractionPrecisionOrder(t *testing.T) {
 		}
 		return out
 	}
-	expected := "sub_zero,sub_nanos,sub_half,sub_half5,sub_next"
+	expected := "sub_zero,sub_nanos,sub_half,sub_half5,sub_legacy,sub_next"
 
 	full := get(t, "")
 	if got := strings.Join(order(full.Items), ","); got != expected {
 		t.Fatalf("chronological order wrong: %s want %s", got, expected)
 	}
-	// Verify the stored representations really differ in fraction width.
+	// New rows are written in the fixed-width layout (30 chars, 9 fraction
+	// digits), so plain text order is chronological.
 	var storedHalf, storedHalf5, storedZero string
 	if err := application.Database.QueryRow(`SELECT
 		(SELECT submitted_at FROM campaign_submissions WHERE public_id='sub_half'),
@@ -1130,8 +1136,8 @@ func TestAPICursorMixedFractionPrecisionOrder(t *testing.T) {
 		(SELECT submitted_at FROM campaign_submissions WHERE public_id='sub_zero')`).Scan(&storedHalf, &storedHalf5, &storedZero); err != nil {
 		t.Fatal(err)
 	}
-	if storedHalf != "2026-12-18T10:00:00.5Z" || storedHalf5 != "2026-12-18T10:00:00.55Z" || storedZero != "2026-12-18T10:00:00Z" {
-		t.Fatalf("test assumption about stored timestamps changed: %q %q %q", storedHalf, storedHalf5, storedZero)
+	if storedHalf != "2026-12-18T10:00:00.500000000Z" || storedHalf5 != "2026-12-18T10:00:00.550000000Z" || storedZero != "2026-12-18T10:00:00.000000000Z" {
+		t.Fatalf("unexpected stored timestamps: %q %q %q", storedHalf, storedHalf5, storedZero)
 	}
 
 	// Walking page by page (limit=1) yields the same chronological order and
@@ -1167,7 +1173,7 @@ func TestAPICursorMixedFractionPrecisionOrder(t *testing.T) {
 		"2026-12-18T10:00:00.500000000Z|" + strconv.FormatInt(halfID, 10),
 	} {
 		after := get(t, "?since="+url.QueryEscape(base64RawURL(cursorValue)))
-		if got := strings.Join(order(after.Items), ","); got != "sub_half5,sub_next" {
+		if got := strings.Join(order(after.Items), ","); got != "sub_half5,sub_legacy,sub_next" {
 			t.Fatalf("cursor %q returned %s", cursorValue, got)
 		}
 	}

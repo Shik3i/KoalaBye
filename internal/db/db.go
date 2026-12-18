@@ -93,6 +93,18 @@ func missingColumns(ctx context.Context, database *sql.DB, table string, cols ..
 	return missing, nil
 }
 
+// TimestampLayout is a fixed-width UTC RFC3339 layout with nanosecond
+// precision. Go's time.RFC3339Nano trims trailing fractional zeros, which makes
+// text comparisons of timestamp columns non-chronological within a second
+// ("...00.5Z" > "...00.55Z" > "...00Z"); one fixed width keeps lexicographic
+// order identical to chronological order for SQL filters, cursors and sort.
+const TimestampLayout = "2006-01-02T15:04:05.000000000Z"
+
+// FormatTimestamp renders t in UTC using TimestampLayout.
+func FormatTimestamp(t time.Time) string {
+	return t.UTC().Format(TimestampLayout)
+}
+
 func Now() string {
-	return time.Now().UTC().Format(time.RFC3339Nano)
+	return FormatTimestamp(time.Now())
 }

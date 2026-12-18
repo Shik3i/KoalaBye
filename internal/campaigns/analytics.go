@@ -170,7 +170,7 @@ func (h *Handler) ExportJSON(w http.ResponseWriter, r *http.Request) {
 	}
 	payload := jsonExport{
 		CampaignPublicID: campaign.PublicID, CampaignName: campaign.Name,
-		ExportedAt: time.Now().UTC().Format(time.RFC3339Nano), ExportFormatVersion: 1,
+		ExportedAt: db.FormatTimestamp(time.Now()), ExportFormatVersion: 1,
 	}
 	for _, submission := range submissions {
 		item := jsonExportSubmission{

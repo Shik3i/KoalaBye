@@ -286,7 +286,7 @@ func (q *Querier) CreateSubmission(ctx context.Context, input CreateSubmissionIn
 		return err
 	}
 	if err = tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM campaign_submissions s JOIN campaigns c ON c.id=s.campaign_id
-		WHERE c.organization_id=? AND s.submitted_at>=? AND s.submitted_at<?`, input.OrgID, start.Format(time.RFC3339Nano), end.Format(time.RFC3339Nano)).Scan(&count); err != nil {
+		WHERE c.organization_id=? AND s.submitted_at>=? AND s.submitted_at<?`, input.OrgID, FormatTimestamp(start), FormatTimestamp(end)).Scan(&count); err != nil {
 		return err
 	}
 	if count >= limit {
@@ -298,7 +298,7 @@ func (q *Querier) CreateSubmission(ctx context.Context, input CreateSubmissionIn
 		_ = tx.QueryRowContext(ctx, `SELECT id,install_token_hash FROM campaign_visits WHERE public_id=? AND campaign_id=?`, input.VisitPublicID, input.CampaignID).Scan(&visitID, &tokenHash)
 	}
 	result, err := tx.ExecContext(ctx, `INSERT INTO campaign_submissions(public_id,campaign_id,visit_id,install_token_hash,submitted_at,has_text) VALUES(?,?,?,?,?,?)`,
-		input.PublicID, input.CampaignID, nullableInt64(visitID), nullableText(tokenHash.String), at.Format(time.RFC3339Nano), answersHaveText(input.Answers))
+		input.PublicID, input.CampaignID, nullableInt64(visitID), nullableText(tokenHash.String), FormatTimestamp(at), answersHaveText(input.Answers))
 	if err != nil {
 		return err
 	}
@@ -358,7 +358,7 @@ func (q *Querier) SubmissionStats(ctx context.Context, campaignID int64, now tim
 	end := start.AddDate(0, 1, 0)
 	var stats SubmissionStats
 	err := q.db.QueryRowContext(ctx, `SELECT COUNT(*),COALESCE(SUM(CASE WHEN submitted_at>=? AND submitted_at<? THEN 1 ELSE 0 END),0),MAX(submitted_at)
-		FROM campaign_submissions WHERE campaign_id=?`, start.Format(time.RFC3339Nano), end.Format(time.RFC3339Nano), campaignID).
+		FROM campaign_submissions WHERE campaign_id=?`, FormatTimestamp(start), FormatTimestamp(end), campaignID).
 		Scan(&stats.Total, &stats.CurrentMonth, &stats.LatestAt)
 	return stats, err
 }

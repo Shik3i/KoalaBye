@@ -94,12 +94,12 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	expiryDays := expiryDays(r.FormValue("expires_in"))
 	expiresAt := ""
 	if expiryDays > 0 {
-		expiresAt = now.AddDate(0, 0, expiryDays).Format(time.RFC3339Nano)
+		expiresAt = db.FormatTimestamp(now.AddDate(0, 0, expiryDays))
 	}
 	if _, err := h.q.CreateAPIToken(r.Context(), db.CreateAPITokenInput{
 		PublicID: publicID, UserID: user.ID, Name: name,
 		TokenHash: apitoken.Hash(plaintext), TokenPrefix: apitoken.DisplayPrefix(plaintext),
-		CreatedAt: now.Format(time.RFC3339Nano), ExpiresAt: expiresAt,
+		CreatedAt: db.FormatTimestamp(now), ExpiresAt: expiresAt,
 	}); err != nil {
 		http.Error(w, "could not create API key", http.StatusInternalServerError)
 		return

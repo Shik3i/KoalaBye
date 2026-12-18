@@ -115,7 +115,7 @@ func (a *Authenticator) RequireAPIKey(next http.Handler) http.Handler {
 			return
 		}
 		if a.shouldTouch(token.PublicID, now) {
-			if err := a.queries.TouchAPITokenLastUsed(r.Context(), token.ID, now.Format(time.RFC3339Nano)); err != nil {
+			if err := a.queries.TouchAPITokenLastUsed(r.Context(), token.ID, db.FormatTimestamp(now)); err != nil {
 				// Forget the attempt so the next request retries the write
 				// instead of suppressing it for a full interval.
 				a.forgetTouch(token.PublicID)

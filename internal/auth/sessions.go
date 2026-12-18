@@ -66,7 +66,7 @@ func (s *SessionManager) Start(ctx context.Context, w http.ResponseWriter, userI
 		return err
 	}
 	now := time.Now().UTC()
-	if err := s.queries.CreateSession(ctx, userID, HashSessionToken(token), now.Format(time.RFC3339Nano), now.Add(s.lifetime).Format(time.RFC3339Nano)); err != nil {
+	if err := s.queries.CreateSession(ctx, userID, HashSessionToken(token), db.FormatTimestamp(now), db.FormatTimestamp(now.Add(s.lifetime))); err != nil {
 		return err
 	}
 	http.SetCookie(w, &http.Cookie{
