@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.0 - 2026-12-18
 
 ### Features
 - Personal API keys: signed-in users can list, create, and revoke keys on `/app/account/tokens` (linked from the account navigation). Keys are shown once at creation, optionally expire after 30/90/365 days or never, and are stored only as SHA-256 hashes with a 12-character display prefix (migration 00018)
