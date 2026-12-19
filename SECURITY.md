@@ -39,7 +39,7 @@ Please do not open a public issue for an exploitable vulnerability. Contact the 
 - All stored timestamps use one fixed-width UTC layout (`YYYY-MM-DDTHH:MM:SS.fffffffffZ`); `db.Now()`/`db.FormatTimestamp` are used for every write and filter bound and migration 00019 normalizes existing rows, so SQLite text order of `ORDER BY`, range filters, API delta cursors, and retention cutoffs matches chronological order.
 - No external CDN requests, IP database storage, fingerprinting, or raw user-agent retention.
 - No hidden partial-response or text-draft autosave.
-- A non-root runtime container and persistent `/data` volume.
+- The container image starts its entrypoint as root only to repair `/data` and database-directory ownership for existing volumes, then drops privileges with `su-exec` to the unprivileged `koalabye` user (UID/GID 100:101) and execs the application; a non-root runtime process and persistent `/data` volume.
 - Personal API keys (`kby_` + 256 random bits) are stored only as SHA-256 hex hashes plus a 12-character display prefix; the plaintext key is shown exactly once at creation in a `Cache-Control: no-store` response and never stored, flashed, cookie-set, logged, or placed in redirect URLs.
 - API keys are listed, created, and revoked only through the CSRF-protected account UI; revocation is immediate and only the key's owner can see or revoke it (foreign identifiers return 404). Creation and revocation are audited with name and expiry only.
 - At most 20 non-revoked API keys exist per account; creating another requires revoking one first.
