@@ -80,7 +80,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/kbdata"
           touch "$RUNNER_TEMP/kbdata/koalabye.db"
-          chmod 700 "$RUNNER_TEMP/kbdata"
           chmod 600 "$RUNNER_TEMP/kbdata/koalabye.db"
           docker run -d --name kbscan -p 18080:8080 \
             -v "$RUNNER_TEMP/kbdata:/data" \
