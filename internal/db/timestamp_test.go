@@ -104,3 +104,38 @@ func TestNormalizeTimestampsMigration(t *testing.T) {
 		t.Fatalf("normalized rows after re-migration=%d %v", normalized, err)
 	}
 }
+
+// TestMigrateSurvivesMissingErrorLogsTable reproduces the production database
+// that failed on migration 00019: schema version 17 with the error_logs table
+// absent. Startup must succeed, recreate the table and still normalize the
+// timestamps of the tables that do exist.
+func TestMigrateSurvivesMissingErrorLogsTable(t *testing.T) {
+	ctx := context.Background()
+	database, err := Open(ctx, t.TempDir()+"/missing-table.db")
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	defer database.Close()
+	migrateMu.Lock()
+	err = goose.UpTo(database, ".", 18)
+	migrateMu.Unlock()
+	if err != nil {
+		t.Fatalf("migrate to 18: %v", err)
+	}
+	if _, err := database.ExecContext(ctx, `DROP TABLE error_logs`); err != nil {
+		t.Fatalf("drop error_logs: %v", err)
+	}
+	if _, err := database.ExecContext(ctx, `INSERT INTO audit_log(action, created_at) VALUES('test.legacy', '2026-12-18T10:00:00.5Z')`); err != nil {
+		t.Fatalf("insert legacy row: %v", err)
+	}
+	if err := Migrate(database); err != nil {
+		t.Fatalf("migrate with missing error_logs table: %v", err)
+	}
+	var tableCount, normalized int
+	if err := database.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='error_logs'`).Scan(&tableCount); err != nil || tableCount != 1 {
+		t.Fatalf("error_logs was not recreated: %d %v", tableCount, err)
+	}
+	if err := database.QueryRowContext(ctx, `SELECT COUNT(*) FROM audit_log WHERE action='test.legacy' AND created_at='2026-12-18T10:00:00.500000000Z'`).Scan(&normalized); err != nil || normalized != 1 {
+		t.Fatalf("legacy timestamp not normalized: %d %v", normalized, err)
+	}
+}
