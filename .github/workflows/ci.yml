@@ -90,10 +90,13 @@ jobs:
             if curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1; then ok=1; break; fi
             sleep 1
           done
-          docker logs kbscan | tail -20
+          docker logs kbscan | tail -5
+          echo "healthz-ok=$ok"
+          stat -c 'db-owner=%u' "$RUNNER_TEMP/kbdata/koalabye.db"
+          docker exec kbscan awk '/^Uid:/{print "pid1-"$1$2}' /proc/1/status
           test "$ok" = "1"
           test "$(stat -c %u "$RUNNER_TEMP/kbdata/koalabye.db")" = "100"
-          docker top kbscan | awk 'NR>1 {print $1}' | grep -qx 100
+          docker exec kbscan awk '/^Uid:/{print $2}' /proc/1/status | grep -qx 100
           docker rm -f kbscan
       - name: Scan image for fixable vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
