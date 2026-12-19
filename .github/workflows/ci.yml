@@ -98,6 +98,33 @@ jobs:
           test "$(stat -c %u "$RUNNER_TEMP/kbdata/koalabye.db")" = "100"
           docker exec kbscan awk '/^Uid:/{print $2}' /proc/1/status | grep -qx 100
           docker rm -f kbscan
+      - name: Upgrade test (legacy v17 database without error_logs)
+        run: |
+          mkdir -p "$RUNNER_TEMP/kbupgrade"
+          python3 scripts/test-upgrade-fixture.py "$RUNNER_TEMP/kbupgrade/koalabye.db" 17 error_logs
+          docker run -d --name kbupgrade -p 18081:8080 \
+            -v "$RUNNER_TEMP/kbupgrade:/data" \
+            -e KOALABYE_DATABASE_PATH=/data/koalabye.db \
+            koalabye:ci
+          ok=0
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18081/healthz >/dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          docker logs kbupgrade | tail -8
+          test "$ok" = "1"
+          docker stop kbupgrade
+          docker rm kbupgrade
+          python3 - "$RUNNER_TEMP/kbupgrade/koalabye.db" <<'PY'
+          import sqlite3, sys
+          con = sqlite3.connect(sys.argv[1])
+          version = con.execute("SELECT MAX(version_id) FROM goose_db_version").fetchone()[0]
+          assert version >= 19, f"goose version {version} < 19"
+          tables = {row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          assert "api_tokens" in tables, "api_tokens missing"
+          assert "error_logs" in tables, "error_logs not recreated"
+          print("upgrade fixture verified: goose version", version)
+          PY
       - name: Scan image for fixable vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
         with:
