@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.4 - 2026-12-19
+
+### Fixes
+- Migration 00019 is now a no-op shell; timestamp normalization moved to Go (`db.normalizeLegacyTimestamps`, called from `Migrate` after goose) and checks `pragma_table_info` per table and column, skipping tables that are missing in a database file. Fixes the production startup failure `run migrations: ERROR 00019_normalize_timestamps.sql ... SQL logic error: no such table: error_logs (1)` on databases that reached goose version 17 without the `error_logs` table (00018 applied fine, then 00019 aborted)
+- `ensureSchema` recreates `error_logs` with `CREATE TABLE IF NOT EXISTS` so such databases can log errors again
+- Test `TestMigrateSurvivesMissingErrorLogsTable` reproduces the production state (schema 18, `error_logs` dropped, legacy timestamp row) and verifies startup, table recreation and normalization
+
 ## v0.6.3 - 2026-12-19
 
 ### Fixes
