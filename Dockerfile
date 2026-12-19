@@ -28,8 +28,10 @@ LABEL org.opencontainers.image.title="KoalaBye" \
       org.opencontainers.image.created="${BUILD_DATE}"
 RUN apk upgrade --no-cache \
     && apk add --no-cache ca-certificates wget \
-    && addgroup -S koalabye \
-    && adduser -S -G koalabye -h /app koalabye \
+    && (deluser klogd 2>/dev/null || true) \
+    && (delgroup klogd 2>/dev/null || true) \
+    && addgroup -g 101 -S koalabye \
+    && adduser -u 100 -S -G koalabye -h /app koalabye \
     && mkdir -p /data \
     && chown koalabye:koalabye /data
 WORKDIR /app
