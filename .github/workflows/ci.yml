@@ -115,6 +115,7 @@ jobs:
           test "$ok" = "1"
           docker stop kbupgrade
           docker rm kbupgrade
+          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/kbupgrade"
           python3 - "$RUNNER_TEMP/kbupgrade/koalabye.db" <<'PY'
           import sqlite3, sys
           con = sqlite3.connect(sys.argv[1])
