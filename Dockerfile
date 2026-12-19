@@ -27,7 +27,7 @@ LABEL org.opencontainers.image.title="KoalaBye" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 RUN apk upgrade --no-cache \
-    && apk add --no-cache ca-certificates wget \
+    && apk add --no-cache ca-certificates wget su-exec \
     && (deluser klogd 2>/dev/null || true) \
     && (delgroup klogd 2>/dev/null || true) \
     && addgroup -g 101 -S koalabye \
@@ -36,9 +36,11 @@ RUN apk upgrade --no-cache \
     && chown koalabye:koalabye /data
 WORKDIR /app
 COPY --from=builder /out/koalabye /usr/local/bin/koalabye
-USER koalabye
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
+    && chmod 0755 /usr/local/bin/docker-entrypoint.sh
 VOLUME ["/data"]
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
-ENTRYPOINT ["/usr/local/bin/koalabye"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

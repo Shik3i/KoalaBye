@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.3 - 2026-12-19
+
+### Fixes
+- Container entrypoint repairs data ownership before dropping privileges: the image now starts `docker-entrypoint.sh` as root, `chown -R koalabye:koalabye`s `/data` and the directory of `KOALABYE_DATABASE_PATH`, then `exec`s the application as UID/GID `100:101` via `su-exec`. Existing volumes whose owner does not match the image UID (older images, host bind mounts, prior owners) no longer cause `attempt to write a readonly database (8)` during migrations and the resulting crash loop (502)
+- CI `container-scan` replaces the static UID check with a functional upgrade test: builds the image, starts it against a `/data` volume whose database file is owned by a different UID with mode `600`, and requires `/healthz` to answer, the database file to be owned by UID 100 and the running process to be UID 100
+
 ## v0.6.2 - 2026-12-19
 
 ### Fixes

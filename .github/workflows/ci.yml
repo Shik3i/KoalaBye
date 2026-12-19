@@ -76,8 +76,28 @@ jobs:
             --build-arg COMMIT="${{ github.sha }}" \
             --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             -t koalabye:ci .
-      - name: Verify runtime user IDs (existing /data volumes use 100:101)
-        run: docker run --rm --entrypoint /bin/sh koalabye:ci -c 'test "$(id -u)" = 100 && test "$(id -g)" = 101'
+      - name: Test startup with a mismatched-ownership /data volume
+        run: |
+          mkdir -p "$RUNNER_TEMP/kbdata"
+          touch "$RUNNER_TEMP/kbdata/koalabye.db"
+          chmod 600 "$RUNNER_TEMP/kbdata/koalabye.db"
+          docker run -d --name kbscan -p 18080:8080 \
+            -v "$RUNNER_TEMP/kbdata:/data" \
+            -e KOALABYE_DATABASE_PATH=/data/koalabye.db \
+            koalabye:ci
+          ok=0
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          docker logs kbscan | tail -5
+          echo "healthz-ok=$ok"
+          stat -c 'db-owner=%u' "$RUNNER_TEMP/kbdata/koalabye.db"
+          docker exec kbscan awk '/^Uid:/{print "pid1-"$1$2}' /proc/1/status
+          test "$ok" = "1"
+          test "$(stat -c %u "$RUNNER_TEMP/kbdata/koalabye.db")" = "100"
+          docker exec kbscan awk '/^Uid:/{print $2}' /proc/1/status | grep -qx 100
+          docker rm -f kbscan
       - name: Scan image for fixable vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
         with:
