@@ -14,7 +14,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
     -ldflags="-s -w -X github.com/koalastuff/koalabye/internal/version.Version=${VERSION} -X github.com/koalastuff/koalabye/internal/version.Commit=${COMMIT} -X github.com/koalastuff/koalabye/internal/version.BuildDate=${BUILD_DATE}" \
     -o /out/koalabye ./cmd/koalabye
 
-FROM alpine:3.24
+FROM alpine:3.25
 ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
